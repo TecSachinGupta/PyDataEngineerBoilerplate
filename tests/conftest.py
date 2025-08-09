@@ -1,32 +1,47 @@
-"""Pytest configuration and fixtures."""
+"""
+Pytest configuration and fixtures
+"""
 
 import pytest
 from pyspark.sql import SparkSession
+from pyspark.sql.types import StructType, StructField, StringType, IntegerType
 
 
 @pytest.fixture(scope="session")
-def spark_session():
-    """Create Spark session for testing."""
-    spark = (
-        SparkSession.builder
-        .appName("test")
-        .master("local[2]")
-        .config("spark.sql.execution.arrow.pyspark.enabled", "false")
+def spark():
+    """Create Spark session for testing"""
+    return SparkSession.builder \
+        .appName("pytest-spark") \
+        .master("local[2]") \
+        .config("spark.sql.shuffle.partitions", "2") \
         .getOrCreate()
-    )
-    
-    spark.sparkContext.setLogLevel("ERROR")
-    
-    yield spark
-    
-    spark.stop()
 
 
 @pytest.fixture
-def sample_config():
-    """Sample configuration for testing."""
-    return {
-        "input_path": "tests/fixtures/input",
-        "output_path": "tests/fixtures/output",
-        "batch_size": 1000
-    }
+def sample_data(spark):
+    """Create sample test data"""
+    schema = StructType([
+        StructField("id", IntegerType(), True),
+        StructField("name", StringType(), True),
+        StructField("status", StringType(), True)
+    ])
+    
+    data = [
+        (1, "John Doe", "active"),
+        (2, "Jane Smith", "inactive"),
+        (3, "Bob Johnson", "active"),
+        (1, "John Doe", "active"),  # duplicate
+        (4, None, "active")  # null name
+    ]
+    
+    return spark.createDataFrame(data, schema)
+
+
+@pytest.fixture
+def empty_dataframe(spark):
+    """Create empty DataFrame for testing"""
+    schema = StructType([
+        StructField("id", IntegerType(), True),
+        StructField("name", StringType(), True)
+    ])
+    return spark.createDataFrame([], schema)
