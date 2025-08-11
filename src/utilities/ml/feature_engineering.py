@@ -1,139 +1,87 @@
-"""
-Feature engineering utilities for ML workflows
-"""
+"""Feature engineering utilities"""
 
-from pyspark.sql import DataFrame
-from pyspark.sql.functions import col, when, expr, log, sqrt, abs as spark_abs
-from pyspark.ml.feature import VectorAssembler, StandardScaler, StringIndexer
-from pyspark.ml import Pipeline
 from typing import List
+from pyspark.sql import DataFrame
+from pyspark.sql.functions import col, when, isnan, count, mean, stddev
+from pyspark.ml.feature import VectorAssembler, StandardScaler, MinMaxScaler
 
 
-def create_features_vector(df: DataFrame, feature_columns: List[str], 
-                          output_col: str = "features") -> DataFrame:
+def create_features(
+    df: DataFrame,
+    numerical_cols: List[str],
+    categorical_cols: List[str] = None
+) -> DataFrame:
     """
-    Create a features vector from specified columns
+    Create feature vector from numerical and categorical columns.
     
     Args:
         df: Input DataFrame
-        feature_columns: List of columns to include in features
-        output_col: Name of output features column
+        numerical_cols: List of numerical column names
+        categorical_cols: List of categorical column names
         
     Returns:
-        DataFrame with features vector
+        DataFrame with features vector column
     """
+    feature_cols = numerical_cols.copy()
+    result_df = df
+    
+    # Handle categorical columns (simple one-hot encoding alternative)
+    if categorical_cols:
+        for col_name in categorical_cols:
+            # Get unique values
+            unique_values = [row[0] for row in df.select(col_name).distinct().collect()]
+            
+            # Create binary columns for each unique value
+            for value in unique_values:
+                new_col_name = f"{col_name}_{value}"
+                result_df = result_df.withColumn(
+                    new_col_name,
+                    when(col(col_name) == value, 1.0).otherwise(0.0)
+                )
+                feature_cols.append(new_col_name)
+    
+    # Create feature vector
     assembler = VectorAssembler(
-        inputCols=feature_columns,
-        outputCol=output_col
+        inputCols=feature_cols,
+        outputCol="features"
     )
-    return assembler.transform(df)
+    
+    return assembler.transform(result_df)
 
 
-def scale_features(df: DataFrame, input_col: str = "features", 
-                  output_col: str = "scaled_features") -> DataFrame:
+def scale_features(
+    df: DataFrame,
+    input_col: str = "features",
+    output_col: str = "scaled_features",
+    scaler_type: str = "standard"
+) -> DataFrame:
     """
-    Scale features using StandardScaler
+    Scale feature vectors.
     
     Args:
-        df: DataFrame with features vector
-        input_col: Input features column
-        output_col: Output scaled features column
+        df: DataFrame with feature vectors
+        input_col: Name of input vector column
+        output_col: Name of output scaled vector column
+        scaler_type: Type of scaler ("standard" or "minmax")
         
     Returns:
         DataFrame with scaled features
     """
-    scaler = StandardScaler(
-        inputCol=input_col,
-        outputCol=output_col,
-        withStd=True,
-        withMean=True
-    )
+    if scaler_type == "standard":
+        scaler = StandardScaler(
+            inputCol=input_col,
+            outputCol=output_col,
+            withStd=True,
+            withMean=True
+        )
+    elif scaler_type == "minmax":
+        scaler = MinMaxScaler(
+            inputCol=input_col,
+            outputCol=output_col
+        )
+    else:
+        raise ValueError("scaler_type must be 'standard' or 'minmax'")
+    
+    # Fit and transform
     scaler_model = scaler.fit(df)
     return scaler_model.transform(df)
-
-
-def encode_categorical_columns(df: DataFrame, categorical_columns: List[str]) -> DataFrame:
-    """
-    Encode categorical columns using StringIndexer
-    
-    Args:
-        df: Input DataFrame
-        categorical_columns: List of categorical columns to encode
-        
-    Returns:
-        DataFrame with encoded categorical columns
-    """
-    indexers = []
-    for col_name in categorical_columns:
-        if col_name in df.columns:
-            indexer = StringIndexer(
-                inputCol=col_name,
-                outputCol=f"{col_name}_indexed",
-                handleInvalid="keep"
-            )
-            indexers.append(indexer)
-    
-    if indexers:
-        pipeline = Pipeline(stages=indexers)
-        pipeline_model = pipeline.fit(df)
-        return pipeline_model.transform(df)
-    
-    return df
-
-
-def create_polynomial_features(df: DataFrame, columns: List[str], degree: int = 2) -> DataFrame:
-    """
-    Create polynomial features for specified columns
-    
-    Args:
-        df: Input DataFrame
-        columns: Columns to create polynomial features for
-        degree: Polynomial degree
-        
-    Returns:
-        DataFrame with polynomial features
-    """
-    for col_name in columns:
-        if col_name in df.columns:
-            for d in range(2, degree + 1):
-                new_col_name = f"{col_name}_poly_{d}"
-                df = df.withColumn(new_col_name, col(col_name) ** d)
-    
-    return df
-
-
-def create_log_features(df: DataFrame, columns: List[str]) -> DataFrame:
-    """
-    Create log-transformed features
-    
-    Args:
-        df: Input DataFrame  
-        columns: Columns to log-transform
-        
-    Returns:
-        DataFrame with log features
-    """
-    for col_name in columns:
-        if col_name in df.columns:
-            log_col_name = f"{col_name}_log"
-            df = df.withColumn(log_col_name, 
-                when(col(col_name) > 0, log(col(col_name)))
-                .otherwise(0))
-    
-    return df
-
-
-def create_interaction_features(df: DataFrame, col1: str, col2: str) -> DataFrame:
-    """
-    Create interaction features between two columns
-    
-    Args:
-        df: Input DataFrame
-        col1: First column
-        col2: Second column
-        
-    Returns:
-        DataFrame with interaction features
-    """
-    interaction_col = f"{col1}_{col2}_interaction"
-    return df.withColumn(interaction_col, col(col1) * col(col2))

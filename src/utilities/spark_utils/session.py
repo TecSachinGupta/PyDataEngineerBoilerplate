@@ -1,66 +1,68 @@
-"""
-Spark Session utilities for creating and configuring Spark sessions
-"""
+"""Spark Session Management"""
 
+import os
+from typing import Optional, Dict, Any
 from pyspark.sql import SparkSession
 from pyspark.conf import SparkConf
-import os
 
 
-def create_spark_session(app_name: str = "PySpark App", 
-                        master: str = "local[*]",
-                        config_dict: dict = None) -> SparkSession:
+def create_spark_session(
+    app_name: str,
+    master: str = "local[*]",
+    config: Optional[Dict[str, Any]] = None
+) -> SparkSession:
     """
-    Create a Spark session with common configurations
+    Create and configure Spark session.
     
     Args:
         app_name: Name of the Spark application
         master: Spark master URL
-        config_dict: Additional Spark configurations
+        config: Additional Spark configuration
     
     Returns:
-        SparkSession: Configured Spark session
+        Configured SparkSession
     """
-    builder = SparkSession.builder.appName(app_name).master(master)
-    
-    # Default configurations
+    # Default configuration
     default_config = {
         "spark.sql.adaptive.enabled": "true",
         "spark.sql.adaptive.coalescePartitions.enabled": "true",
+        "spark.sql.adaptive.skewJoin.enabled": "true",
         "spark.serializer": "org.apache.spark.serializer.KryoSerializer",
-        "spark.sql.execution.arrow.pyspark.enabled": "true"
     }
     
-    # Merge with user provided config
-    if config_dict:
-        default_config.update(config_dict)
+    # Merge with user config
+    if config:
+        default_config.update(config)
     
-    # Apply configurations
+    # Create Spark configuration
+    conf = SparkConf()
     for key, value in default_config.items():
-        builder = builder.config(key, value)
+        conf.set(key, value)
     
-    return builder.getOrCreate()
+    # Create session
+    spark = (
+        SparkSession.builder
+        .appName(app_name)
+        .master(master)
+        .config(conf=conf)
+        .getOrCreate()
+    )
+    
+    # Set log level
+    spark.sparkContext.setLogLevel("WARN")
+    
+    return spark
 
 
 def stop_spark_session(spark: SparkSession) -> None:
-    """
-    Safely stop a Spark session
-    
-    Args:
-        spark: SparkSession to stop
-    """
+    """Stop Spark session safely."""
     if spark:
         spark.stop()
 
 
-def get_spark_ui_url(spark: SparkSession) -> str:
-    """
-    Get Spark UI URL
-    
-    Args:
-        spark: Active SparkSession
-    
-    Returns:
-        str: Spark UI URL
-    """
-    return spark.sparkContext.uiWebUrl
+# Example usage
+if __name__ == "__main__":
+    spark = create_spark_session("TestApp")
+    print(f"Spark Version: {spark.version}")
+    print(f"Spark UI: {spark.sparkContext.uiWebUrl}")
+    stop_spark_session(spark)

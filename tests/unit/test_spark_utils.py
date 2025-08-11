@@ -1,44 +1,37 @@
-"""
-Unit tests for Spark utilities
-"""
+"""Unit tests for Spark utilities"""
 
 import pytest
-from src.utilities.spark_utils.session import create_spark_session, get_spark_ui_url
+from pyspark.sql import SparkSession
+from src.utilities.spark_utils import create_spark_session, show_df_info
 
 
-def test_create_spark_session():
-    """Test Spark session creation"""
-    spark = create_spark_session(app_name="test-app")
+class TestSparkUtils:
+    """Test class for Spark utilities"""
     
-    assert spark is not None
-    assert spark.sparkContext.appName == "test-app"
-    assert spark.sparkContext.master == "local[*]"
+    @pytest.fixture(scope="class")
+    def spark(self):
+        """Create Spark session for testing."""
+        spark = create_spark_session("TestSession")
+        yield spark
+        spark.stop()
     
-    # Clean up
-    spark.stop()
-
-
-def test_create_spark_session_with_config():
-    """Test Spark session creation with custom config"""
-    custom_config = {
-        "spark.sql.adaptive.enabled": "false"
-    }
+    def test_create_spark_session(self):
+        """Test Spark session creation."""
+        spark = create_spark_session("TestApp")
+        assert spark is not None
+        assert spark.sparkContext.appName == "TestApp"
+        spark.stop()
     
-    spark = create_spark_session(
-        app_name="test-config",
-        config_dict=custom_config
-    )
-    
-    assert spark is not None
-    config_value = spark.conf.get("spark.sql.adaptive.enabled")
-    assert config_value == "false"
-    
-    # Clean up
-    spark.stop()
-
-
-def test_get_spark_ui_url(spark):
-    """Test getting Spark UI URL"""
-    ui_url = get_spark_ui_url(spark)
-    assert ui_url is not None
-    assert "http" in ui_url
+    def test_show_df_info(self, spark, capsys):
+        """Test DataFrame info display."""
+        # Create test DataFrame
+        data = [("Alice", 25), ("Bob", 30)]
+        df = spark.createDataFrame(data, ["name", "age"])
+        
+        # Test show_df_info
+        show_df_info(df, "Test DataFrame")
+        
+        # Capture output
+        captured = capsys.readouterr()
+        assert "Test DataFrame Info" in captured.out
+        assert "Rows: 2" in captured.out

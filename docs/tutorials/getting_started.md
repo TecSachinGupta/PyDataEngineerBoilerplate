@@ -1,70 +1,85 @@
-# Getting Started with PySpark Repository
+# Getting Started with Pydataengineertemplate
 
-This guide will help you get started with the PySpark repository template.
+This guide will help you get up and running with the PySpark repository.
 
 ## Prerequisites
 
 - Python 3.8+
-- Java 8 or 11
-- Apache Spark 3.4+
+- Java 8 or 11 (for Spark)
+- Git
 
 ## Installation
 
-1. Clone the repository:
-```bash
-git clone <your-repo-url>
-cd pyspark-repository
-```
+1. **Clone the repository:**
+   ```bash
+   git clone <repository-url>
+   cd PyDataEngineerTemplate
+   ```
 
-2. Install dependencies:
-```bash
-pip install -r requirements.txt
-```
+2. **Create virtual environment:**
+   ```bash
+   python -m venv venv
+   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   ```
 
-3. Set environment variables:
-```bash
-export SPARK_HOME=/path/to/spark
-export PYTHONPATH=$PYTHONPATH:$(pwd)/src
-```
+3. **Install dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   pip install -e .
+   ```
 
-## Quick Start
+4. **Run setup script:**
+   ```bash
+   bash scripts/setup.sh
+   ```
 
-### Running a Sample Job
+5. **Verify installation:**
+   ```bash
+   python -c "from src.utilities.spark_utils import create_spark_session; spark = create_spark_session('test'); print(f'Spark {spark.version} is working!'); spark.stop()"
+   ```
 
+## Quick Examples
+
+### Basic Spark Session
 ```python
-from src.jobs.sample_etl_job import SampleETLJob
+from src.utilities.spark_utils import create_spark_session
 
-job = SampleETLJob(env="dev")
-job.run(
-    input_path="./assets/data/sample/sample_users.csv",
-    output_path="./output/processed_users"
-)
+spark = create_spark_session("MyApp")
+df = spark.range(1000)
+print(f"Created DataFrame with {df.count()} rows")
+spark.stop()
 ```
 
-### Using Utilities
-
+### Data Processing
 ```python
-from src.utilities.spark_utils.session import create_spark_session
-from src.utilities.io.readers import DataReader
+from src.utilities.io import read_csv
+from src.utilities.transformations import clean_data
 
-spark = create_spark_session(app_name="MyApp")
-reader = DataReader(spark)
-df = reader.read_csv("./assets/data/sample/sample_users.csv")
-df.show()
+spark = create_spark_session("DataProcessing")
+
+# Read data
+df = read_csv(spark, "assets/data/sample/employees.csv")
+
+# Clean data
+clean_df = clean_data(df, columns_to_trim=["name"], remove_duplicates=True)
+
+# Show results
+clean_df.show()
+spark.stop()
 ```
 
-### Working with Notebooks
-
-Start Jupyter:
+### Running Jobs
 ```bash
-jupyter notebook src/notebooks/
-```
+# Run word count example
+python src/jobs/word_count_job.py
 
-Check out the examples in `src/notebooks/examples/`.
+# Run ETL pipeline
+python src/pipeline/etl_pipeline.py
+```
 
 ## Next Steps
 
 - Explore the utilities in `src/utilities/`
-- Create your own jobs using templates in `templates/`
-- Run tests with `pytest tests/`
-- Check out more examples in the documentation
+- Check out example jobs in `src/jobs/`
+- Run the provided Jupyter notebooks
+- Read the API documentation
