@@ -1,44 +1,49 @@
-"""Test data fixtures"""
+"""Test fixtures and sample data for testing."""
 
-from pyspark.sql import SparkSession
-from pyspark.sql.types import StructType, StructField, StringType, IntegerType
+import pandas as pd
+import pytest
 
 
-def create_sample_user_data(spark: SparkSession):
-    """Create sample user data for testing."""
-    data = [
-        ("user_001", "Alice", 25, "Engineering"),
-        ("user_002", "Bob", 30, "Marketing"),
-        ("user_003", "Charlie", 35, "Engineering"),
-        ("user_004", "Diana", 28, "Sales"),
-        ("user_005", "Eve", 32, "Marketing"),
-    ]
+@pytest.fixture
+def sample_dataframe():
+    """Create a sample DataFrame for testing."""
+    return pd.DataFrame({
+        'id': [1, 2, 3, 4, 5],
+        'name': ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve'],
+        'age': [25, 30, 35, 28, 32],
+        'city': ['New York', 'London', 'Tokyo', 'Paris', 'Sydney']
+    })
+
+
+@pytest.fixture
+def sample_config():
+    """Sample configuration for testing."""
+    return {
+        'database': {
+            'host': 'localhost',
+            'port': 5432,
+            'database': 'test_db'
+        },
+        'api': {
+            'base_url': 'https://api.example.com',
+            'timeout': 30
+        }
+    }
+
+
+class MockData:
+    """Mock data generators for testing."""
     
-    schema = StructType([
-        StructField("user_id", StringType(), False),
-        StructField("name", StringType(), False),
-        StructField("age", IntegerType(), False),
-        StructField("department", StringType(), False),
-    ])
-    
-    return spark.createDataFrame(data, schema)
-
-
-def create_sample_sales_data(spark: SparkSession):
-    """Create sample sales data for testing."""
-    data = [
-        ("sale_001", "user_001", 1000.0, "2024-01-15"),
-        ("sale_002", "user_002", 1500.0, "2024-01-16"), 
-        ("sale_003", "user_001", 750.0, "2024-01-17"),
-        ("sale_004", "user_003", 2000.0, "2024-01-18"),
-        ("sale_005", "user_004", 1200.0, "2024-01-19"),
-    ]
-    
-    schema = StructType([
-        StructField("sale_id", StringType(), False),
-        StructField("user_id", StringType(), False),
-        StructField("amount", StringType(), False),
-        StructField("sale_date", StringType(), False),
-    ])
-    
-    return spark.createDataFrame(data, schema)
+    @staticmethod
+    def generate_user_data(num_records=100):
+        """Generate mock user data."""
+        import random
+        names = ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve', 'Frank', 'Grace', 'Henry']
+        cities = ['New York', 'London', 'Tokyo', 'Paris', 'Sydney', 'Berlin']
+        
+        return pd.DataFrame({
+            'user_id': range(1, num_records + 1),
+            'name': [random.choice(names) for _ in range(num_records)],
+            'age': [random.randint(18, 65) for _ in range(num_records)],
+            'city': [random.choice(cities) for _ in range(num_records)]
+        })

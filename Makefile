@@ -1,50 +1,69 @@
-.PHONY: install test lint format clean jupyter docker-build
+# Makefile for Data Engineering Project
 
-# Install dependencies
-install:
+.PHONY: help install install-dev test test-unit test-integration lint format clean setup
+
+help: ## Show this help message
+	@echo "Available commands:"
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
+
+install: ## Install production dependencies
 	pip install -r requirements.txt
-	pip install -e .
 
-# Run tests
-test:
-	pytest tests/ -v
+install-dev: ## Install development dependencies
+	pip install -r requirements.txt
+	pip install -r requirements-dev.txt
+	pre-commit install
 
-# Run specific test
-test-unit:
-	pytest tests/unit/ -v
+test: ## Run all tests
+	pytest
 
-test-integration:
-	pytest tests/integration/ -v
+test-unit: ## Run unit tests only
+	pytest tests/unit/
 
-# Code formatting
-format:
-	black src/ tests/
-	
-# Linting
-lint:
+test-integration: ## Run integration tests only
+	pytest tests/integration/
+
+lint: ## Run linting checks
 	flake8 src/ tests/
 	black --check src/ tests/
+	isort --check-only src/ tests/
+	mypy src/
 
-# Start Jupyter
-jupyter:
-	jupyter lab src/notebooks/
+format: ## Format code
+	black src/ tests/
+	isort src/ tests/
 
-# Clean build artifacts
-clean:
+clean: ## Clean up temporary files
+	find . -type f -name "*.pyc" -delete
+	find . -type d -name "__pycache__" -delete
+	find . -type d -name "*.egg-info" -exec rm -rf {} +
 	rm -rf build/
 	rm -rf dist/
-	rm -rf *.egg-info/
-	find . -type d -name __pycache__ -delete
-	find . -type f -name "*.pyc" -delete
+	rm -rf .coverage
+	rm -rf htmlcov/
+	rm -rf .pytest_cache/
 
-# Build package
-build:
+setup: install-dev ## Complete project setup
+	@echo "Project setup complete!"
+	@echo "Run 'make help' to see available commands"
+
+build: ## Build the package
 	python -m build
 
-# Run example job
-run-example:
-	python src/jobs/word_count_job.py
+notebook: ## Start Jupyter Lab
+	jupyter lab src/notebooks/
 
-# Setup pre-commit hooks
-setup-hooks:
-	pre-commit install
+airflow-init: ## Initialize Airflow
+	airflow db init
+	airflow users create \
+		--username admin \
+		--firstname Admin \
+		--lastname User \
+		--role Admin \
+		--email admin@example.com
+
+airflow-webserver: ## Start Airflow webserver
+	airflow webserver --port 8080
+
+airflow-scheduler: ## Start Airflow scheduler
+	airflow scheduler

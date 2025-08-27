@@ -1,85 +1,76 @@
-# Getting Started with Pydataengineertemplate
+# Getting Started Guide
 
-This guide will help you get up and running with the PySpark repository.
+Welcome to the Data Engineering Toolkit! This guide will help you get up and running quickly.
 
 ## Prerequisites
 
-- Python 3.8+
-- Java 8 or 11 (for Spark)
+- Python 3.8 or higher
 - Git
+- Virtual environment tool (venv, conda, etc.)
 
 ## Installation
 
-1. **Clone the repository:**
-   ```bash
-   git clone <repository-url>
-   cd PyDataEngineerTemplate
-   ```
+### 1. Clone the Repository
 
-2. **Create virtual environment:**
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-
-3. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   pip install -e .
-   ```
-
-4. **Run setup script:**
-   ```bash
-   bash scripts/setup.sh
-   ```
-
-5. **Verify installation:**
-   ```bash
-   python -c "from src.utilities.spark_utils import create_spark_session; spark = create_spark_session('test'); print(f'Spark {spark.version} is working!'); spark.stop()"
-   ```
-
-## Quick Examples
-
-### Basic Spark Session
-```python
-from src.utilities.spark_utils import create_spark_session
-
-spark = create_spark_session("MyApp")
-df = spark.range(1000)
-print(f"Created DataFrame with {df.count()} rows")
-spark.stop()
-```
-
-### Data Processing
-```python
-from src.utilities.io import read_csv
-from src.utilities.transformations import clean_data
-
-spark = create_spark_session("DataProcessing")
-
-# Read data
-df = read_csv(spark, "assets/data/sample/employees.csv")
-
-# Clean data
-clean_df = clean_data(df, columns_to_trim=["name"], remove_duplicates=True)
-
-# Show results
-clean_df.show()
-spark.stop()
-```
-
-### Running Jobs
 ```bash
-# Run word count example
-python src/jobs/word_count_job.py
+git clone <your-repository-url>
+cd data-engineering-boilerplate
+```
 
-# Run ETL pipeline
-python src/pipeline/etl_pipeline.py
+### 2. Set Up Virtual Environment
+
+```bash
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+```
+
+### 3. Install Dependencies
+
+```bash
+make install-dev
+```
+
+### 4. Configure Environment
+
+```bash
+cp .env.example .env
+# Edit .env with your configuration
+```
+
+## Your First ETL Job
+
+### 1. Create a Simple Job
+
+```python
+# src/jobs/my_first_job.py
+from src.utilities.common import setup_logging
+
+def main():
+    logger = setup_logging(__name__)
+    logger.info("Starting my first ETL job")
+    
+    # Your ETL logic here
+    
+    logger.info("Job completed successfully")
+
+if __name__ == "__main__":
+    main()
+```
+
+### 2. Run the Job
+
+```bash
+python -m src.jobs.my_first_job
 ```
 
 ## Next Steps
 
-- Explore the utilities in `src/utilities/`
-- Check out example jobs in `src/jobs/`
-- Run the provided Jupyter notebooks
-- Read the API documentation
+- Explore the `src/notebooks/` directory for data analysis examples
+- Check out `src/jobs/sample_etl_job.py` for a complete example
+- Read the [ETL Pipeline Guide](etl_pipeline_guide.md) for advanced patterns
+
+## Getting Help
+
+- Check the [Structure Guide](../STRUCTURE_GUIDE.md) for extending the repository
+- Review the test files in `tests/` for examples
+- Open an issue if you encounter problems
